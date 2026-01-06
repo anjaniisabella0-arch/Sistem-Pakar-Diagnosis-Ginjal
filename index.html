@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard Sistem Pakar Ginjal</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{
+  font-family:Poppins,sans-serif;
+  background:linear-gradient(120deg,#1a237e,#3949ab);
+  margin:0;
+  padding:0;
+}
+.header{
+  background:#0d1b66;
+  color:white;
+  padding:20px;
+  text-align:center;
+}
+.container{
+  max-width:900px;
+  margin:30px auto;
+  background:white;
+  border-radius:18px;
+  box-shadow:0 20px 50px rgba(0,0,0,.3);
+  overflow:hidden;
+}
+.step{
+  padding:30px;
+  display:none;
+}
+.step.active{display:block}
+h2{color:#1a237e}
+label{font-weight:500}
+input,select{
+  width:100%;
+  padding:10px;
+  margin:8px 0 18px;
+  border-radius:10px;
+  border:1px solid #ccc;
+}
+.btn{
+  background:#1a237e;
+  color:white;
+  border:none;
+  padding:12px 30px;
+  border-radius:30px;
+  font-size:16px;
+  cursor:pointer;
+}
+.btn-alt{
+  background:#e8ebff;
+  color:#1a237e;
+}
+.progress{
+  height:8px;
+  background:#ddd;
+}
+.progress span{
+  display:block;
+  height:100%;
+  background:#1a237e;
+  width:0%;
+}
+.card{
+  background:#f5f7ff;
+  padding:18px;
+  border-radius:15px;
+  margin-bottom:15px;
+}
+.badge{
+  background:#1a237e;
+  color:white;
+  padding:5px 12px;
+  border-radius:20px;
+  font-size:13px;
+}
+.table{
+  width:100%;
+  border-collapse:collapse;
+}
+.table th,.table td{
+  padding:10px;
+  border-bottom:1px solid #ddd;
+}
+.table th{
+  background:#1a237e;
+  color:white;
+}
+.highlight{
+  color:#c62828;
+  font-weight:600;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<h1>🩺 Dashboard Sistem Pakar Diagnosis Ginjal</h1>
+<p>Metode Forward Chaining</p>
+</div>
+
+<div class="container">
+
+<div class="progress"><span id="bar"></span></div>
+
+<!-- STEP 1 IDENTITAS -->
+<div class="step active" id="s1">
+<h2>👤 Identitas Pasien</h2>
+<label>Nama</label>
+<input id="nama">
+<label>Umur</label>
+<input id="umur" type="number">
+<label>Jenis Kelamin</label>
+<select id="jk">
+<option value="">-- Pilih --</option>
+<option>Laki-laki</option>
+<option>Perempuan</option>
+</select>
+<label>Alamat</label>
+<input id="alamat">
+<label>Riwayat Penyakit</label>
+<select id="riwayat">
+<option>Tidak Ada</option>
+<option>Diabetes</option>
+<option>Hipertensi</option>
+</select>
+<button class="btn" onclick="next(1)">Lanjut</button>
+</div>
+
+<!-- STEP 2 GEJALA -->
+<div class="step" id="s2">
+<h2>❓ Pertanyaan Gejala</h2>
+<div class="card">
+<h3 id="q"></h3>
+<button class="btn" onclick="jawab(true)">YA</button>
+<button class="btn btn-alt" onclick="jawab(false)">TIDAK</button>
+</div>
+</div>
+
+<!-- STEP 3 HASIL -->
+<div class="step" id="s3">
+<h2>📋 Hasil Diagnosis</h2>
+<div id="hasil"></div>
+</div>
+
+</div>
+
+<script>
+const gejala=[
+["G1","Urine berbau tajam"],
+["G2","Nyeri saat buang air kecil"],
+["G3","Demam"],
+["G7","Nyeri pinggang"],
+["G8","Nyeri pinggang parah"],
+["G11","Mual atau muntah"],
+["G12","Urine berdarah"],
+["G6","Urine berbusa"],
+["G13","Bengkak"],
+["G14","Mudah lelah"],
+["G16","Sering buang air kecil"],
+["G25","Riwayat diabetes"]
+];
+
+const penyakit=[
+{nama:"Infeksi Ginjal",gejala:["G1","G2","G3","G7","G11"],solusi:"Antibiotik, minum air cukup, pemeriksaan urin"},
+{nama:"Batu Ginjal",gejala:["G2","G8","G12"],solusi:"Minum air banyak, analgesik, USG"},
+{nama:"Gagal Ginjal Akut",gejala:["G6","G13","G14"],solusi:"Rawat medis segera, cek fungsi ginjal"},
+{nama:"Gagal Ginjal Kronis",gejala:["G6","G14","G16"],solusi:"Diet ginjal, kontrol tekanan darah"},
+{nama:"Nefropati Diabetik",gejala:["G6","G16","G25"],solusi:"Kontrol gula darah, diet rendah garam"}
+];
+
+let idx=0,jawaban=[];
+
+function next(s){
+document.getElementById("s"+s).classList.remove("active");
+document.getElementById("s"+(s+1)).classList.add("active");
+updateBar();
+tanya();
+}
+
+function updateBar(){
+bar.style.width=(idx/gejala.length)*100+"%";
+}
+
+function tanya(){
+if(idx<gejala.length){
+q.innerText=gejala[idx][1]+" ?";
+}else{
+hitung();
+}
+}
+
+function jawab(y){
+if(y) jawaban.push(gejala[idx][0]);
+idx++;
+updateBar();
+tanya();
+}
+
+function hitung(){
+document.getElementById("s2").classList.remove("active");
+document.getElementById("s3").classList.add("active");
+
+let hasilData=[];
+penyakit.forEach(p=>{
+let cocok=p.gejala.filter(g=>jawaban.includes(g));
+let skor=(cocok.length/p.gejala.length)*100;
+hasilData.push({p:p,skor:skor,cocok:cocok});
+});
+
+hasilData.sort((a,b)=>b.skor-a.skor);
+let utama=hasilData[0];
+
+let html=`
+<div class="card">
+<b>Nama:</b> ${nama.value}<br>
+<b>Umur:</b> ${umur.value}<br>
+<b>Jenis Kelamin:</b> ${jk.value}<br>
+<b>Alamat:</b> ${alamat.value}<br>
+<b>Riwayat:</b> ${riwayat.value}<br>
+<b>Tanggal:</b> ${new Date().toLocaleDateString()}
+</div>
+
+<div class="card">
+<span class="badge">Diagnosis Utama</span><br>
+<h3 class="highlight">${utama.p.nama}</h3>
+<b>Tingkat Keyakinan:</b> ${Math.min(utama.skor,95).toFixed(0)}%<br>
+<b>Gejala Pendukung:</b>
+<ul>${utama.cocok.map(k=>`<li>${gejala.find(g=>g[0]==k)[1]}</li>`).join("")}</ul>
+<b>Solusi:</b><br>${utama.p.solusi}
+</div>
+
+<div class="card">
+<b>Perbandingan Semua Penyakit</b>
+<table class="table">
+<tr><th>Penyakit</th><th>Kecocokan</th></tr>
+${hasilData.map(h=>`<tr><td>${h.p.nama}</td><td>${h.skor.toFixed(0)}%</td></tr>`).join("")}
+</table>
+</div>
+`;
+
+hasil.innerHTML=html;
+}
+</script>
+
+</body>
+</html>
